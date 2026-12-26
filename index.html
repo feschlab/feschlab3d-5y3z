@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>5Y3Z_modular - FeschLab3D Macro</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: #8c8c8c; color: #f0ece5; display: flex; flex-direction: column; height: 100vh; }
+  header { padding: 10px 18px; display: flex; align-items: baseline; gap: 10px;
+    background: rgba(20,18,16,.85); border-bottom: 1px solid rgba(0,0,0,.25); }
+  header h1 { margin: 0; font-size: 16px; font-weight: 700; }
+  header .appli { color: #d98a52; font-weight: 800; }
+  header { flex-wrap: wrap; row-gap: 6px; }
+  header .accueil { align-self: center; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 9px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; color: #f0ece5; font-size: 13px; font-weight: 700; text-decoration: none; }
+  header .accueil:hover { background: rgba(255,255,255,.12); }
+  header .accueil svg { width: 15px; height: 15px; flex: 0 0 auto; }
+  header .accueil .fleche { opacity: .7; }
+  @media (max-width: 560px) { header .accueil .fleche { display: none; } header .accueil { padding: 4px 8px; } }
+  #stage { position: relative; flex: 1; min-height: 0; }
+  #stage canvas { display: block; }
+  #panel { position: absolute; top: 12px; right: 12px; width: 260px;
+    max-height: calc(100% - 24px); display: flex; flex-direction: column;
+    background: rgba(20,18,16,.88); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 10px; padding: 10px 12px; }
+  .sec { font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: #cfc7bb; margin: 4px 0 6px; }
+  #reps { display: flex; flex-direction: column; gap: 6px; }
+  .repbtn { text-align: left; background: rgba(255,255,255,.10); color: #f0ece5;
+    border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 7px 10px;
+    font-size: 13px; font-weight: 600; cursor: pointer; }
+  .repbtn:hover { background: rgba(255,255,255,.18); }
+  .repbtn.on { background: #c46f3d; border-color: #d98a52; color: #fff; }
+  #chainsWrap { margin-top: 10px; min-height: 0; overflow-y: auto; padding-right: 4px; }
+  .fam { margin-top: 8px; }
+  .famhead { display: flex; align-items: center; gap: 7px; font-size: 12px;
+    font-weight: 700; color: #e6ded2; padding: 3px 0; cursor: pointer;
+    border-bottom: 1px solid rgba(255,255,255,.10); }
+  .famhead .cnt { color: #8a93a0; font-weight: 500; }
+  label.chain { display: flex; align-items: center; gap: 7px; font-size: 12px;
+    padding: 2px 0 2px 6px; cursor: pointer; color: #d8d2c8; }
+  /* La pastille de couleur d'un type d'interaction — la MÊME que celle du bâtonnet
+     dans le modèle, prise dans `SPEC.interaction_style`. Sans elle, six cases de
+     libellés ne disent pas lequel est le trait bleu qu'on voit à l'écran. */
+  .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px;
+    border: 1px solid rgba(255,255,255,.25); flex: none; }
+  .interhint { font-size: 11px; line-height: 1.35; color: #9aa3b0;
+    padding: 0 0 4px 6px; }
+  #panel input { accent-color: #d98a52; }
+  #allbtns { display: flex; gap: 6px; margin-top: 8px; }
+  #allbtns button { flex: 1; background: rgba(255,255,255,.10); color: #e6ded2;
+    border: 1px solid rgba(255,255,255,.18); border-radius: 7px; padding: 5px;
+    font-size: 12px; cursor: pointer; }
+  #stage .replier { position: absolute; top: 6px; right: 8px; z-index: 1;
+    background: rgba(255,255,255,.10); color: #e6ded2; border: 1px solid rgba(255,255,255,.18);
+    border-radius: 7px; padding: 2px 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  #stage .replier:hover { background: rgba(255,255,255,.18); }
+  #stage > .replie { width: auto; min-width: 0; padding: 0; border: none; background: none; }
+  #stage > .replie > :not(.replier) { display: none; }
+  #stage > .replie > .replier { position: static; padding: 7px 12px; font-size: 13px;
+    background: rgba(20,18,16,.88); border-color: rgba(255,255,255,.22); border-radius: 10px; }
+  #controls { display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding: 9px 18px; background: rgba(20,18,16,.9); border-top: 1px solid rgba(0,0,0,.25); }
+  #controls .grp { display: flex; align-items: center; gap: 8px; }
+  #controls label { font-size: 13px; color: #e6ded2; }
+  #controls input[type=range] { width: 120px; accent-color: #d98a52; }
+  #controls button { background: rgba(255,255,255,.12); color: #f0ece5;
+    border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: 6px 12px;
+    font-size: 13px; font-weight: 600; cursor: pointer; }
+  #controls button:hover { background: rgba(255,255,255,.2); }
+  #loading { position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; color: #efe8dd; font-size: 15px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./three/three.module.js",
+  "three/addons/": "./three/addons/"
+}}
+</script>
+</head>
+<body>
+<header><a class="accueil" href="https://feschlab3d.com/" title="Retour à l’accueil de FeschLab3D" aria-label="Retour à l’accueil de FeschLab3D"><span class="fleche" aria-hidden="true">←</span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 1.6l5.2 1.9v4.2c0 3.3-2.2 5.8-5.2 6.8-3-1-5.2-3.5-5.2-6.8V3.5z"/><path d="M8 5.1l2 1.15v2.3L8 9.7l-2-1.15v-2.3z"/></svg></a><h1>5Y3Z_modular</h1><span class="appli">FeschLab3D Macro</span></header>
+<div id="stage">
+  <div id="panel">
+    <div class="sec">Représentation</div>
+    <div id="reps"></div>
+    <!-- AVANT les chaînes, et ce n'est pas un détail de goût : `#chainsWrap` porte
+         `overflow-y: auto` dans une colonne flex, donc toute section placée APRÈS lui se
+         fait écraser quand la liste des chaînes est longue. Les interactions sont en
+         outre globales comme les représentations, pas propres à une chaîne. -->
+    <div class="sec" id="interSec" hidden style="margin-top:12px;">Interactions</div>
+    <div id="interactions"></div>
+    <div class="sec" id="chargesSec" hidden style="margin-top:12px;">Étiquettes</div>
+    <div id="chargesIci"></div>
+    <div class="sec" style="margin-top:12px;">Chaînes</div>
+    <div id="allbtns">
+      <button id="showAll">Tout afficher</button>
+      <button id="hideAll">Tout masquer</button>
+    </div>
+    <div id="chainsWrap"></div>
+    <button type="button" class="replier" aria-expanded="true" title="Replier le panneau">Replier ▴</button>
+  </div>
+  <div id="loading">Chargement du modèle…</div>
+</div>
+<script>
+// Le panneau se replie (`_BOUTON_REPLIER`, github_publish_web.py) : au clic, et à l'ouverture
+// quand, ouvert, il passerait le milieu de la scène, où le modèle est cadré (un téléphone). La
+// règle suit le contenu qui arrive — les calques s'écrivent au chargement du modèle, et leurs
+// libellés élargissent un panneau sans largeur fixe — tant que personne n'a touché au panneau.
+(function () {
+  var bouton = document.querySelector('#stage .replier');
+  var panneau = bouton.parentElement;
+  function poser(replie) {
+    var texte = replie ? '☰ Calques' : 'Replier ▴';
+    panneau.classList.toggle('replie', replie);
+    bouton.setAttribute('aria-expanded', replie ? 'false' : 'true');
+    bouton.title = replie ? 'Déplier le panneau' : 'Replier le panneau';
+    // Le texte ne se réécrit que s'il change : réécrit, il serait un changement du contenu
+    // observé ci-dessous, qui relancerait la règle sans fin.
+    if (bouton.textContent !== texte) bouton.textContent = texte;
+  }
+  function regle() {
+    panneau.classList.remove('replie');            // la place qu'il prendrait, OUVERT
+    var scene = panneau.parentElement.getBoundingClientRect();
+    poser(panneau.getBoundingClientRect().left < scene.left + scene.width / 2);
+  }
+  var suivi = new MutationObserver(regle);
+  function lacher() { suivi.disconnect(); }
+  panneau.addEventListener('pointerdown', lacher);
+  panneau.addEventListener('keydown', lacher);
+  bouton.addEventListener('click', function () {
+    lacher(); poser(!panneau.classList.contains('replie'));
+  });
+  regle();
+  suivi.observe(panneau, { childList: true, subtree: true });
+})();
+</script>
+<div id="controls">
+  <div class="grp"><input type="checkbox" id="rot" checked>
+    <label for="rot">Autorotation</label></div>
+  <div class="grp"><label for="speed">Vitesse</label>
+    <input type="range" id="speed" min="0" max="60" value="15"></div>
+  <div class="grp"><label for="opacity">Opacité surfaces</label>
+    <input type="range" id="opacity" min="10" max="100" value="100"></div>
+  <div class="grp"><button id="reset">Recadrer la vue</button></div>
+</div>
+<script>
+(function () {
+  var seen = [];
+  function show(kind, msg) {
+    if (seen.indexOf(kind + msg) >= 0) return;
+    seen.push(kind + msg);
+    var el = document.getElementById('loading');
+    if (!el) return;
+    // Du TEXTE, jamais du HTML : un message peut porter ce que le modèle a écrit (l'adresse
+    // d'une texture), et du balisage posé là irait chercher ce qu'il nomme.
+    var titre = document.createElement('b');
+    titre.textContent = 'Erreur détectée';
+    el.style.flexDirection = 'column';
+    el.replaceChildren(titre);
+    seen.forEach(function (m) {
+      var ligne = document.createElement('div'); ligne.textContent = m; el.appendChild(ligne);
+    });
+  }
+  window.addEventListener('error', function (e) {
+    if (e && e.target && (e.target.src || e.target.href))
+      show('ressource ✗ ', (e.target.src || e.target.href));
+    else if (e && e.message)
+      show('JS ✗ ', e.message + (e.filename ? ' @ ' + e.filename.replace(/^.*\//, '') + ':' + e.lineno : ''));
+    else show('événement ✗ ', (e && e.type) || 'inconnu');
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason; show('promesse ✗ ', (r && (r.message || r.stack)) || String(r));
+  });
+})();
+</script>
+<script type="application/json" id="donnees">{"modele": "model.glb", "spec": {"chains": [{"key": "protein~A", "family": "protein", "chain": "A", "label": "A · Motility protein B", "esp_scale_kt": 19.467904703194975, "esp_min_kt": -395.0443022369693, "esp_max_kt": 201.34443252711512}, {"key": "protein~B", "family": "protein", "chain": "B", "label": "B · Motility protein B", "esp_scale_kt": 19.467904703194975, "esp_min_kt": -395.0443022369693, "esp_max_kt": 201.34443252711512}], "reps": ["cartoon", "bs", "surf", "esp"], "charges": {"protein~B": [[-14.381, 55.442, 7.738, 1, 0.43], [-11.456, 43.853, 25.965, 1, 0.43], [-5.908, 41.184, 26.676, -1, 0.43], [0.097, 31.955, 22.403, -1, 0.43], [-7.377, 39.413, 25.677, 1, 0.43], [-18.064, 46.995, 12.825, -1, 0.43], [-16.634, 49.39, 10.368, 1, 0.43], [-21.169, 40.21, 3.578, 1, 0.43], [-12.462, 33.395, 0.38, -1, 0.43], [-18.86, 41.993, 5.127, -1, 0.43], [-9.334, 40.787, -0.702, 1, 0.43], [-11.371, 49.595, 3.552, -1, 0.43], [-6.003, 43.429, -0.409, 1, 0.43], [8.99, 33.191, 10.624, 1, 0.43], [-21.343, 32.487, 13.51, -1, 0.43], [-22.614, 27.184, 20.877, -1, 0.43], [-15.056, 20.572, 17.549, -1, 0.43], [-20.609, 13.143, 13.091, 1, 0.43], [-10.998, 19.934, 9.78, -1, 0.43], [-10.635, 26.773, 5.418, -1, 0.43], [-17.026, 32.644, 9.505, 1, 0.43], [-0.666, 32.893, 3.05, 1, 0.43], [-7.413, 33.259, 2.103, 1, 0.43], [-7.695, 40.2, 1.722, -1, 0.43], [9.685, 44.229, 6.837, -1, 0.43], [8.434, 42.037, 12.424, 1, 0.43], [0.781, 32.011, 19.531, 1, 0.43], [-18.569, 34.397, 28.907, 1, 0.43], [-20.091, 42.64, 29.188, -1, 0.43], [-21.124, 44.136, 20.665, 1, 0.43], [-26.577, 33.339, 20.91, -1, 0.43], [-23.202, 39.336, 20.246, -1, 0.43], [-21.932, 36.788, 10.586, 1, 0.43], [-12.377, 36.089, 20.283, 1, 0.43], [12.093, 39.949, 18.985, 1, 0.43], [12.1, 35.674, 16.835, -1, 0.43], [-19.766, 28.777, 13.022, 1, 0.43], [-24.45, 26.467, 8.003, 1, 0.43], [-18.507, 31.141, 12.483, -1, 0.43], [-3.924, 34.28, 19.648, 1, 0.43]], "protein~A": [[1.143, -2.074, 8.481, 1, 0.43], [13.045, 11.96, 20.679, 1, 0.43], [10.578, 13.826, 23.348, -1, 0.43], [6.602, 25.052, 26.059, -1, 0.43], [11.037, 16.138, 22.258, 1, 0.43], [9.681, 5.744, 7.217, -1, 0.43], [6.378, 3.892, 5.35, 1, 0.43], [0.054, 9.534, -3.626, 1, 0.43], [-4.88, 12.014, -1.001, -1, 0.43], [1.388, 9.641, 1.128, -1, 0.43], [-6.29, 6.347, 3.188, 1, 0.43], [-3.552, 1.181, 9.024, -1, 0.43], [-10.406, 7.303, 8.525, 1, 0.43], [-11.831, 22.651, 23.793, 1, 0.43], [9.002, 19.468, 1.36, -1, 0.43], [5.532, 33.075, 4.386, -1, 0.43], [4.13, 37.314, -4.715, 1, 0.43], [-2.707, 31.375, 3.229, -1, 0.43], [-5.008, 23.465, 3.168, -1, 0.43], [2.926, 18.399, 2.724, 1, 0.43], [-12.314, 18.759, 11.8, 1, 0.43], [-8.682, 17.055, 6.031, 1, 0.43], [-7.94, 10.728, 7.791, -1, 0.43], [-13.834, 11.346, 25.307, -1, 0.43], [-8.792, 14.574, 26.758, 1, 0.43], [-0.245, 25.1, 21.148, 1, 0.43], [16.246, 18.187, 8.915, 1, 0.43], [18.038, 14.241, 17.699, -1, 0.43], [11.455, 9.606, 10.685, 1, 0.43], [15.07, 13.628, 1.439, -1, 0.43], [12.746, 21.827, 3.577, -1, 0.43], [7.441, 14.328, 0.525, 1, 0.43], [8.791, 19.631, 13.306, 1, 0.43], [-5.875, 22.58, 38.252, 1, 0.43], [-8.396, 23.556, 29.468, -1, 0.43], [6.536, 22.866, 1.267, 1, 0.43], [3.556, 22.227, -4.636, 1, 0.43], [5.744, 20.725, 2.737, -1, 0.43], [12.755, 14.136, -2.001, 1, 0.43], [11.89, 7.719, 1.753, 1, 0.43], [10.398, 15.427, -1.637, -1, 0.43], [2.454, 20.755, 18.712, 1, 0.43]]}}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+function orienterSelonSesAxes(root, garder = () => true, coteDeLaCavite = null) {
+  root.updateMatrixWorld(true);
+  let total = 0;
+  root.traverse(o => { if (o.isMesh && garder(o) && o.geometry.attributes.position) total += o.geometry.attributes.position.count; });
+  const pas = Math.max(1, Math.floor(total / 200000));
+  const p = new THREE.Vector3(), m = new THREE.Vector3(), s = [0, 0, 0, 0, 0, 0];
+  let n = 0;
+  root.traverse(o => {
+    const pos = o.isMesh && garder(o) && o.geometry.attributes.position;
+    if (!pos) return;
+    for (let i = 0; i < pos.count; i += pas) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      m.add(p); n++;
+      s[0] += p.x * p.x; s[1] += p.y * p.y; s[2] += p.z * p.z;
+      s[3] += p.x * p.y; s[4] += p.x * p.z; s[5] += p.y * p.z;
+    }
+  });
+  if (n < 3) return;
+  m.divideScalar(n);
+  const C = new THREE.Matrix3().set(
+    s[0] / n - m.x * m.x, s[3] / n - m.x * m.y, s[4] / n - m.x * m.z,
+    s[3] / n - m.x * m.y, s[1] / n - m.y * m.y, s[5] / n - m.y * m.z,
+    s[4] / n - m.x * m.z, s[5] / n - m.y * m.z, s[2] / n - m.z * m.z);
+  const trace = C.elements[0] + C.elements[4] + C.elements[8];
+  if (!(trace > 0)) return;
+  const puissance = (M, v) => { for (let k = 0; k < 100; k++) v.applyMatrix3(M).normalize(); return v; };
+  const signeFixe = v => {
+    const a = [v.x, v.y, v.z], i = a.map(Math.abs).indexOf(Math.max(...a.map(Math.abs)));
+    return a[i] < 0 ? v.negate() : v;
+  };
+  const long = signeFixe(puissance(C, new THREE.Vector3(1, 0.7, 0.3).normalize()));
+  // le plus court : le plus long de (trace·I − C), dont les valeurs propres sont trace − λ
+  const D = C.clone().multiplyScalar(-1);
+  D.elements[0] += trace; D.elements[4] += trace; D.elements[8] += trace;
+  const court = puissance(D, new THREE.Vector3(0.3, 0.7, 1).normalize());
+  signeFixe(court.sub(long.clone().multiplyScalar(court.dot(long))).normalize());
+  if (coteDeLaCavite && court.dot(coteDeLaCavite) < 0) court.negate();
+  const moyen = new THREE.Vector3().crossVectors(long, court);      // X = Y × Z
+  const base = new THREE.Matrix4().makeBasis(moyen, long, court);   // X→moyen, Y→long, Z→court
+  root.quaternion.premultiply(new THREE.Quaternion().setFromRotationMatrix(base).invert());
+  root.updateMatrixWorld(true);
+}
+function lisserCeQuiNAPasDeNormales(root) {
+  root.traverse(o => {
+    if (!o.isMesh || o.geometry.attributes.normal) return;
+    o.geometry.computeVertexNormals();
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+      if (m && m.flatShading) { m.flatShading = false; m.needsUpdate = true; }
+    });
+  });
+}
+function nomBrut(o, gltf) {
+  const parser = gltf && gltf.parser;
+  if (!parser || !parser.associations || !parser.json) return null;
+  let assoc = parser.associations.get(o);
+  if (assoc && typeof assoc.nodes !== 'number' && typeof assoc.primitives === 'number' && o.parent) {
+    const groupe = parser.associations.get(o.parent);
+    if (groupe && groupe.meshes === assoc.meshes) assoc = groupe;
+  }
+  if (!assoc || typeof assoc.nodes !== 'number') return null;
+  const noeud = parser.json.nodes[assoc.nodes];
+  return noeud && typeof noeud.name === 'string' ? noeud.name : null;
+}
+// Le GLSL de chaque genre : ses déclarations, la position du sommet (dans le repère de la vue),
+// et l'impact du rayon de vue (l'œil à l'origine, direction impDir) — impPoint, impNormale.
+// En ASCII seulement : c'est du source de shader.
+//  - sphère : le carré, perpendiculaire au regard, est posé DEVANT elle, à r de son centre ; la
+//    silhouette y tient dans un cercle de rayon r·√((d−r)/(d+r)) ≤ r ;
+//  - tige : la boîte ±r autour de l'axe, d'un bout à l'autre. Le cylindre d'axe c = B − A est à
+//    la distance r du rayon O + t·D quand k2·t² + 2·k1·t + k0 = 0 ; s = c·(P − A) situe
+//    l'impact le long de l'axe (0 en A, c·c en B) ; hors de [0, c·c], c'est le bout plat qui
+//    compte, s'il est touché à moins de r de l'axe.
+const IMPOSTEURS = {
+  spheres: {
+    sommet: `attribute vec2 coin;
+attribute float rayon;
+varying vec3 vCentre;
+varying float vRayon;`,
+    projection: `vCentre = ( modelViewMatrix * vec4( transformed, 1.0 ) ).xyz;
+vRayon = rayon * length( modelViewMatrix[ 0 ].xyz );
+vec3 impVersOeil = normalize( - vCentre );
+vec3 impHaut = abs( impVersOeil.y ) < 0.99 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 );
+vec3 impCote = normalize( cross( impHaut, impVersOeil ) );
+vec3 impDessus = cross( impVersOeil, impCote );
+vec4 mvPosition = vec4( vCentre + ( impVersOeil + impCote * coin.x + impDessus * coin.y ) * vRayon, 1.0 );
+gl_Position = projectionMatrix * mvPosition;`,
+    fragment: `varying vec3 vCentre;
+varying float vRayon;`,
+    impact: `float impB = dot( impDir, vCentre );
+float impDisc = impB * impB - dot( vCentre, vCentre ) + vRayon * vRayon;
+if ( impDisc < 0.0 ) discard;
+vec3 impPoint = impDir * ( impB - sqrt( impDisc ) );
+vec3 impNormale = ( impPoint - vCentre ) / vRayon;`,
+  },
+  batons: {
+    sommet: `attribute vec3 coin;
+attribute vec3 fin;
+attribute float rayon;
+varying vec3 vDebut;
+varying vec3 vFin;
+varying float vRayon;`,
+    projection: `vDebut = ( modelViewMatrix * vec4( transformed, 1.0 ) ).xyz;
+vFin = ( modelViewMatrix * vec4( fin, 1.0 ) ).xyz;
+vRayon = rayon * length( modelViewMatrix[ 0 ].xyz );
+float impLongueur = max( length( vFin - vDebut ), 1e-6 );
+vec3 impAxe = ( vFin - vDebut ) / impLongueur;
+vec3 impCote = cross( impAxe, normalize( - ( vDebut + vFin ) ) );
+impCote = length( impCote ) > 1e-4 ? normalize( impCote )
+  : normalize( cross( impAxe, abs( impAxe.x ) < 0.9 ? vec3( 1.0, 0.0, 0.0 ) : vec3( 0.0, 1.0, 0.0 ) ) );
+vec3 impDessus = cross( impAxe, impCote );
+vec4 mvPosition = vec4( vDebut + impAxe * ( coin.z * impLongueur ) + ( impCote * coin.x + impDessus * coin.y ) * vRayon, 1.0 );
+gl_Position = projectionMatrix * mvPosition;`,
+    fragment: `varying vec3 vDebut;
+varying vec3 vFin;
+varying float vRayon;`,
+    impact: `vec3 impC = vFin - vDebut;
+vec3 impOA = - vDebut;
+float impCC = dot( impC, impC );
+float impCD = dot( impC, impDir );
+float impCO = dot( impC, impOA );
+float impK2 = impCC - impCD * impCD;
+float impK1 = impCC * dot( impOA, impDir ) - impCO * impCD;
+float impK0 = impCC * dot( impOA, impOA ) - impCO * impCO - vRayon * vRayon * impCC;
+float impH = impK1 * impK1 - impK2 * impK0;
+if ( impH < 0.0 ) discard;
+impH = sqrt( impH );
+float impT = ( - impK1 - impH ) / impK2;
+float impS = impCO + impT * impCD;
+vec3 impNormale;
+if ( impS > 0.0 && impS < impCC ) {
+  impNormale = ( impOA + impT * impDir - impC * ( impS / impCC ) ) / vRayon;
+} else {
+  impT = ( ( impS < 0.0 ? 0.0 : impCC ) - impCO ) / impCD;
+  if ( abs( impK1 + impK2 * impT ) >= impH ) discard;
+  impNormale = impC * sign( impS ) / sqrt( impCC );
+}
+vec3 impPoint = impDir * impT;`,
+  },
+};
+
+const CARRE = { coins: [-1, -1, 1, -1, 1, 1, -1, 1], taille: 2, indices: [0, 1, 2, 0, 2, 3] };
+const BOITE = {
+  coins: [-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0, -1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1], taille: 3,
+  indices: [0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5, 0, 1, 5, 0, 5, 4,
+            2, 6, 7, 2, 7, 3, 0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6],
+};
+
+// Le métal et la rugosité de la matière glTF de la primitive `o` (1 et 1 quand elle ne les dit
+// pas, la règle de glTF), relus dans le JSON : le chargeur ne les garde pas sur un point ou
+// un trait.
+function matiereDeLaPrimitive(o, gltf) {
+  const parser = gltf && gltf.parser, json = parser && parser.json;
+  const lien = parser && parser.associations && parser.associations.get(o);
+  const maillage = lien && json && json.meshes && json.meshes[lien.meshes];
+  const primitive = maillage && maillage.primitives[lien.primitives];
+  const matiere = primitive && typeof primitive.material === 'number' && json.materials
+    ? json.materials[primitive.material] : null;
+  const pbr = (matiere && matiere.pbrMetallicRoughness) || {};
+  return { metalness: typeof pbr.metallicFactor === 'number' ? pbr.metallicFactor : 1,
+           roughness: typeof pbr.roughnessFactor === 'number' ? pbr.roughnessFactor : 1 };
+}
+
+function materiauDesImposteurs(genre, matiere) {
+  const s = IMPOSTEURS[genre];
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: matiere.metalness,
+                                             roughness: matiere.roughness });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\n' + s.sommet)
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 0.0, 1.0 );')
+      .replace('#include <project_vertex>', s.projection);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform mat4 projectionMatrix;\n' + s.fragment)
+      .replace('#include <clipping_planes_fragment>',
+        'vec3 impDir = normalize( - vViewPosition );\n' + s.impact
+        + '\nvec4 impClip = projectionMatrix * vec4( impPoint, 1.0 );'
+        + '\ngl_FragDepth = 0.5 * impClip.z / impClip.w + 0.5;'
+        + '\nvec3 vViewPosition = - impPoint;'
+        + '\n#include <clipping_planes_fragment>')
+      .replace('#include <normal_fragment_begin>',
+        'float faceDirection = 1.0;\nvec3 normal = normalize( impNormale );\nvec3 nonPerturbedNormal = normal;');
+  };
+  m.customProgramCacheKey = () => 'feschlab3d-imposteurs-' + genre;
+  return m;
+}
+
+// Les sommets d'un attribut du GLB, à plat (un attribut entrelacé est recopié).
+function aPlat(a) { return a.isInterleavedBufferAttribute ? a.clone() : a; }
+
+function geometrieDesImposteurs(source, genre) {
+  const g = new THREE.InstancedBufferGeometry();
+  const forme = genre === 'spheres' ? CARRE : BOITE;
+  g.setIndex(forme.indices);
+  g.setAttribute('coin', new THREE.Float32BufferAttribute(forme.coins, forme.taille));
+  const pos = aPlat(source.attributes.position), col = aPlat(source.attributes.color),
+    ray = aPlat(source.attributes._radius);
+  if (genre === 'spheres') {
+    g.setAttribute('position', new THREE.InstancedBufferAttribute(pos.array, 3));
+    g.setAttribute('color', new THREE.InstancedBufferAttribute(col.array, col.itemSize, col.normalized));
+    g.setAttribute('rayon', new THREE.InstancedBufferAttribute(ray.array, 1));
+    g.instanceCount = pos.count;
+  } else {
+    // Deux sommets par tige : chaque tableau devient une instance par PAIRE de sommets.
+    const bouts = new THREE.InstancedInterleavedBuffer(pos.array, 6, 1);
+    g.setAttribute('position', new THREE.InterleavedBufferAttribute(bouts, 3, 0));
+    g.setAttribute('fin', new THREE.InterleavedBufferAttribute(bouts, 3, 3));
+    g.setAttribute('color', new THREE.InterleavedBufferAttribute(
+      new THREE.InstancedInterleavedBuffer(col.array, 2 * col.itemSize, 1), col.itemSize, 0, col.normalized));
+    g.setAttribute('rayon', new THREE.InterleavedBufferAttribute(
+      new THREE.InstancedInterleavedBuffer(ray.array, 2, 1), 1, 0));
+    g.instanceCount = pos.count / 2;
+  }
+  // Les bornes du GLB (min/max de POSITION, tous les sommets), élargies du plus grand rayon.
+  let marge = 0;
+  for (let i = 0; i < ray.count; i++) marge = Math.max(marge, ray.getX(i));
+  if (!source.boundingBox) source.computeBoundingBox();
+  if (!source.boundingSphere) source.computeBoundingSphere();
+  g.boundingBox = source.boundingBox.clone().expandByScalar(marge);
+  g.boundingSphere = source.boundingSphere.clone();
+  g.boundingSphere.radius += marge;
+  return g;
+}
+
+// Chaque primitive marquée devient son imposteur, à la même place de la scène et sous la même
+// association du chargeur (`nomBrut` le range dans son calque comme le maillé). Rend le nombre
+// de primitives remplacées.
+function poserLesImposteurs(root, gltf) {
+  const marquees = [];
+  root.traverse(o => {
+    const marque = o.geometry && o.geometry.userData && o.geometry.userData.feschlab3d;
+    const genre = marque && marque.imposteurs;
+    if ((o.isPoints && genre === 'spheres') || (o.isLineSegments && genre === 'batons')) marquees.push([o, genre]);
+  });
+  const materiaux = {};
+  for (const [o, genre] of marquees) {
+    const matiere = matiereDeLaPrimitive(o, gltf);
+    const cle = genre + ':' + matiere.metalness + ':' + matiere.roughness;
+    materiaux[cle] = materiaux[cle] || materiauDesImposteurs(genre, matiere);
+    const m = new THREE.Mesh(geometrieDesImposteurs(o.geometry, genre), materiaux[cle]);
+    m.name = o.name;
+    m.userData = o.userData;
+    m.visible = o.visible;
+    m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale);
+    const lien = gltf && gltf.parser && gltf.parser.associations && gltf.parser.associations.get(o);
+    if (lien) gltf.parser.associations.set(m, lien);
+    const parent = o.parent;
+    parent.remove(o);
+    parent.add(m);
+    o.geometry.dispose();
+  }
+  return marquees.length;
+}
+const TAILLE_DU_SIGNE = 0.8;                    // Å : le diamètre du rond
+const AVANCE_DU_SIGNE = 1.5;                    // Å : vers l'œil, devant les atomes liés au sien
+const COULEUR_DU_SIGNE = { positif: '#1547c0', negatif: '#c01818' };
+
+// Le rond et son signe. Les barres sont dessinées, pas écrites : centrées quelle que soit la police.
+function matiereDuSigne(q) {
+  const toile = document.createElement('canvas');
+  toile.width = toile.height = 128;
+  const c = toile.getContext('2d'), couleur = q > 0 ? COULEUR_DU_SIGNE.positif : COULEUR_DU_SIGNE.negatif;
+  c.fillStyle = '#ffffff'; c.strokeStyle = couleur; c.lineWidth = 12;
+  c.beginPath(); c.arc(64, 64, 57, 0, 2 * Math.PI); c.fill(); c.stroke();
+  c.fillStyle = couleur;
+  const seul = Math.abs(q) === 1, x = seul ? 64 : 88, bras = seul ? 32 : 19, demi = seul ? 8 : 6;
+  c.fillRect(x - bras, 64 - demi, 2 * bras, 2 * demi);
+  if (q > 0) c.fillRect(x - demi, 64 - bras, 2 * demi, 2 * bras);
+  if (!seul) {
+    c.font = '700 72px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(String(Math.abs(q)), 42, 68);
+  }
+  const carte = new THREE.CanvasTexture(toile);
+  carte.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.PointsMaterial({ map: carte, alphaTest: 0.5, toneMapped: false,
+    size: TAILLE_DU_SIGNE / Math.tan(camera.fov * Math.PI / 360) });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'attribute float rayon;\n' + shader.vertexShader
+      .replace('#include <project_vertex>', '#include <project_vertex>\n'
+        + 'mvPosition.xyz += vec3( vec2( 0.7071 * ( rayon + ' + (TAILLE_DU_SIGNE / 2).toFixed(3) + ' ) ), '
+        + AVANCE_DU_SIGNE.toFixed(3) + ' );\n'
+        + 'gl_Position = projectionMatrix * mvPosition;');
+  };
+  m.customProgramCacheKey = () => 'feschlab3d-charges';
+  return m;
+}
+
+// { calque: [Points, …] } — `charges` : { calque: [[x, y, z, charge, rayon de la bille], …] }, celles du sidecar.
+// Une charge illisible n'est pas dessinée. Les signes sont posés sous `racine`, dont ils suivent l'orientation.
+function poserLesCharges(racine, charges) {
+  const poses = Object.create(null), matieres = new Map();
+  for (const calque of Object.keys(charges || {})) {
+    const parCharge = new Map();
+    for (const e of charges[calque]) {
+      if (!Array.isArray(e) || e.length !== 5 || !e.every(Number.isFinite)
+          || !e[3] || !Number.isInteger(e[3])) continue;
+      if (!parCharge.has(e[3])) parCharge.set(e[3], []);
+      parCharge.get(e[3]).push(e);
+    }
+    if (!parCharge.size) continue;
+    poses[calque] = [...parCharge].map(([q, liste]) => {
+      if (!matieres.has(q)) matieres.set(q, matiereDuSigne(q));
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(liste.flatMap(e => e.slice(0, 3)), 3));
+      g.setAttribute('rayon', new THREE.Float32BufferAttribute(liste.map(e => e[4]), 1));
+      const signes = new THREE.Points(g, matieres.get(q));
+      racine.add(signes);
+      return signes;
+    });
+  }
+  return poses;
+}
+
+// L'adresse du modèle et son sidecar viennent du bloc de données : des DONNÉES, jamais du code.
+// Lues SANS HÉRITAGE (`_en_bloc_de_donnees`) : chaque objet du bloc est sans prototype, si bien
+// qu'une clé venue des données — « constructor », « __proto__ » — n'y lit jamais Object.prototype.
+const DONNEES = JSON.parse(document.getElementById('donnees').textContent, (cle, v) =>
+  (v && typeof v === 'object' && !Array.isArray(v)) ? Object.assign(Object.create(null), v) : v);
+const SPEC = DONNEES.spec;
+const FAM_FR = { __proto__: null, protein:'Protéine', rna:'ARN', dna:'ADN', sugar:'Glycane',
+  ligand:'Ligand', cofactor:'Cofacteur', ion:'Ion', lipid:'Lipide', other:'Autre' };
+const REP_FR = { __proto__: null, cartoon:'Ruban', bs:'Ball-and-stick', surf:'Surface colorée', esp:'Surface électrostatique' };
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(stage.clientWidth, stage.clientHeight);
+renderer.toneMapping = THREE.NeutralToneMapping ?? THREE.LinearToneMapping;
+renderer.toneMappingExposure = 1.25;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8c8c8c);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd0d0d0, 0.95));
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+
+const camera = new THREE.PerspectiveCamera(45, stage.clientWidth / stage.clientHeight, 0.1, 100000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.5;
+
+const draco = new DRACOLoader();
+draco.setDecoderPath('draco/');            // servi par la page ; chargé pour un modèle Draco seulement
+const loader = new GLTFLoader();
+loader.setDRACOLoader(draco);
+
+// --- état ---
+const meshes = [];                       // {o, rep, group}
+// Chaque table indexée par une donnée (un nom du GLB, une clé ou une famille du sidecar) est
+// SANS HÉRITAGE, comme les données elles-mêmes : `fams['__proto__']` ou `byGroup['toString']`
+// n'existent que si on les y a posés. *Jusqu'au 07/12, une famille « __proto__ » trouvait
+// Object.prototype, son `.push` n'existait pas, et le panneau des chaînes ne se bâtissait jamais.*
+const byGroup = Object.create(null);     // group -> [meshes]
+const surfaceMaterials = new Set();
+// STRUCTURE (ruban XOR ball-and-stick XOR rien) et SURFACES (à part, surf XOR esp) : deux
+// familles indépendantes. On peut donc voir le ruban seul, ou le ruban + une surface, etc.
+let structMode = 'none';                 // 'none' | 'cartoon' | 'bs'
+let surfaceMode = 'surf';                // 'none' | 'surf' | 'esp'
+const chainEnabled = Object.create(null); // group -> bool
+let fitState = null;
+
+// `{rep, group, partenaire}` — `model.parse_node_name` et `model.partenaire_du_noeud` du
+// visualiseur, sur le nom du FICHIER (`nomBrut`). Le suffixe de duplication (`.001`) tombe du
+// calque comme du partenaire. Le PARTENAIRE est le second calque qu'un nœud nomme après son
+// `__` : une liaison au métal entre deux calques, `bs~protein~B__ion~A`, est du ball-and-stick
+// de `protein~B` qui ne se montre que si `ion~A` montre ses atomes (JP, 12/12) ; une liaison
+// covalente entre deux calques, `bs~protein~L__protein~H` (le pont disulfure d'une thrombine),
+// de même. Les suffixes anonymes (`__g0`, `__e3`, `__b03`) n'ont pas de `~` ; un nœud hors
+// schéma est rejeté.
+function parseName(name) {
+  const s = String(name);
+  const us = s.lastIndexOf('__');
+  const base = (us >= 0 ? s.slice(0, us) : s).replace(/\.\d+$/, '');
+  const t = base.split('~');
+  if (t.length < 3) return null;
+  const suffixe = us >= 0 ? s.slice(us + 2).replace(/\.\d+$/, '') : '';
+  const jetons = suffixe.split('~');
+  const partenaire = (jetons.length === 2 && jetons[0] && jetons[1]) ? suffixe : null;
+  return { rep: t[0], group: t[1] + '~' + t[2], partenaire };
+}
+
+// Un maillage du GLB rangé dans son calque, avec son partenaire — d'après `nom`, le nom du
+// FICHIER (`nomBrut`). Un maillage qu'on ne sait pas nommer, ou hors schéma, n'est rangé nulle
+// part : il reste visible, comme un nœud brut au Viewer.
+function ranger(o, nom) {
+  const p = nom === null ? null : parseName(nom);
+  if (!p) return;
+  const rec = { o, rep: p.rep, group: p.group, partenaire: p.partenaire };
+  meshes.push(rec);
+  (byGroup[p.group] = byGroup[p.group] || []).push(rec);
+  if (chainEnabled[p.group] === undefined) chainEnabled[p.group] = true;
+  if (p.rep === 'surf' || p.rep === 'esp') {
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(mm => mm && surfaceMaterials.add(mm));
+  }
+}
+
+function fit(root) {
+  const box = new THREE.Box3().setFromObject(root, true);   // sommet par sommet : le modèle est tourné
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(size.length() * 0.5, 1e-3);
+  const dist = radius / Math.sin((camera.fov * Math.PI / 180) / 2) * 1.15;
+  controls.target.copy(center);
+  camera.position.set(center.x, center.y, center.z + dist);
+  camera.near = dist / 200; camera.far = dist * 20; camera.updateProjectionMatrix();
+  controls.update();
+  fitState = { center: center.clone(), dist };
+}
+
+// --- INTERACTIONS : une TROISIÈME famille, indépendante de STRUCTURE et de SURFACES ---
+//
+// 🔴 CE QUI ÉTAIT ÉCRIT ICI, ET CE QUE ÇA COÛTAIT (fermé le 17/09/2026).
+// Depuis que le chemin modulaire pose les liaisons hydrogène d'appariement d'un brin
+// d'acide nucléique, un `*_modular.glb` d'ADN porte un nœud `as~inter{type}~0`. Cette
+// page le CHARGEAIT (il passe `parseName` : rep « as », calque « interhbond~0 ») puis le
+// laissait INVISIBLE POUR TOUJOURS — la chaîne de `applyVisibility` finissait en
+// `: false`. Il n'apparaissait ni dans `SPEC.reps` ni dans `SPEC.chains` : pas un calque
+// fantôme, une couche MUETTE, chargée à chaque visite et jamais montrable.
+//
+// **Les données étaient déjà là.** Le sidecar modulaire porte `interactions`,
+// `interaction_counts` et `interaction_style` depuis que la fonction
+// `interaction_sidecar_fields` existe (`bridge/active_site_web.py`) — le gabarit du SITE
+// ACTIF les lit, celui-ci les ignorait. *La couche, ses couleurs et ses comptes voyageaient
+// jusqu'à la page ; seule la case manquait.*
+//
+// ⚠ ET LA LISTE DES CASES SE CONSTRUIT SUR LE GLB, PAS SUR LE STYLE. *Bâtir sur
+// `SPEC.interaction_style` rendrait muette toute couche d'un type que le style ne décrit
+// pas — un sidecar plus ancien, un type ajouté en amont : exactement le défaut qu'on
+// ferme, réinstallé un étage plus haut.* **Une couche présente dans le modèle reçoit sa
+// case, même quand on ne sait la nommer que par sa propre clé.**
+const INTER_REP = 'as';                  // la rep des nœuds `as~inter{type}~0`
+const interOn = Object.create(null);     // type d'interaction -> bool
+
+function interTypeOf(group) {
+  const m = /^inter(.+?)~/.exec(String(group));
+  return m ? m[1] : null;
+}
+
+// 🔴 LA RÈGLE EST DE CHIMIE, ET C'EST JP QUI L'A DITE DEVANT L'ÉCRAN (15/09).
+// « elles ne doivent apparaître qu'en ball and stick, pas en ruban […] l'affichage est
+// moche. » **Et la raison n'est pas le goût : une liaison hydrogène relie deux ATOMES, et
+// le ruban n'en montre aucun** — il trace le squelette du polymère, les bases n'y figurent
+// pas. Des tirets partant d'atomes invisibles pour rejoindre d'autres atomes invisibles
+// flottent à côté d'un tube.
+// *Le visualiseur Qt porte cette condition depuis ce jour-là* (aujourd'hui `model.
+// du_ball_and_stick_est_montre`) ; **la page web ne l'avait pas, et l'y avoir oubliée
+// aurait rouvert sur le web le défaut fermé sur le bureau.**
+// ⚠ Elle ne suit toujours PAS les chaînes — la couche en relie deux, elle n'appartient à
+// aucune : `interhbond~0` n'est dans aucune case de chaîne, donc `chainEnabled` le laisse
+// à `true`. C'est la même décision que côté Qt, écrite là-bas dans `ne_couvre_pas`.
+// 🔴 ET C'EST UN POLYMÈRE QUI DOIT MONTRER SES ATOMES (JP, 09/12 — `model.FAMILLES_POLYMERES`,
+// reconnu à sa famille, premier mot de la clé du calque) : un ligand resté en billes sous un ADN
+// en ruban n'allume pas les tirets. *Cette page lisait le seul bouton « ball-and-stick ».*
+const FAMILLES_POLYMERES = new Set(['protein', 'dna', 'rna']);
+function duBallAndStickEstMontre() {
+  return Object.keys(byGroup).some(g => FAMILLES_POLYMERES.has(g.split('~')[0])
+    && calqueMontreSesAtomes(g));
+}
+
+// La représentation de STRUCTURE que montre un calque — le `chain_rep` du visualiseur, que son
+// bouton d'ensemble écrit par `model.rep_d_ensemble_du_calque` : celle du bouton si le calque la
+// possède, sinon la sienne par défaut (`rep_par_defaut_du_calque` : le ruban, sinon les
+// billes) ; « aucune » éteint tout. **Aucun calque ne disparaît parce qu'on lui demande ce qu'il
+// n'a pas** : le ligand 0G7 de 1HUT garde ses billes en ruban (JP, 14/10), et une chaîne dont le
+// ball-and-stick a échoué garde son ruban en « Ball-and-stick » — la page l'effaçait, le Viewer
+// le lui laissait (relecture du 12/12).
+function structureDuCalque(group) {
+  const possede = rep => (byGroup[group] || []).some(x => x.rep === rep);
+  if (structMode === 'none' || possede(structMode)) return structMode;
+  return possede('cartoon') ? 'cartoon' : possede('bs') ? 'bs' : 'none';
+}
+
+// Ce calque montre-t-il ses ATOMES ? — `model.calque_montre_ses_atomes` : un maillage `bs`, la
+// structure en `bs`, la case cochée. Une définition, deux lecteurs : la couche d'interaction et
+// le partenaire d'une liaison entre deux calques.
+function calqueMontreSesAtomes(group) {
+  return (byGroup[group] || []).some(x => x.rep === 'bs') && structureDuCalque(group) === 'bs'
+    && chainEnabled[group] !== false;
+}
+
+// `model.partenaire_montre` : sans partenaire, ou pour un partenaire absent du modèle, rien
+// n'est caché.
+function partenaireMontre(partenaire) {
+  return partenaire == null || !byGroup[partenaire] || calqueMontreSesAtomes(partenaire);
+}
+
+let charges = Object.create(null);        // group -> les signes de ses charges (`poserLesCharges`)
+let chargesOn = true;                     // la case « Charges formelles »
+
+function applyVisibility() {
+  const atomes = duBallAndStickEstMontre();   // calculé UNE fois par passe
+  for (const m of meshes) {
+    const rep = m.rep;
+    const repOn = (rep === 'cartoon' || rep === 'bs') ? (rep === structureDuCalque(m.group))
+      : (rep === 'surf') ? (surfaceMode === 'surf')
+      : (rep === 'esp') ? (surfaceMode === 'esp')
+      : (rep === INTER_REP) ? (interOn[interTypeOf(m.group)] === true && atomes) : false;
+    // Une liaison entre deux calques — au métal, covalente — suit le sien ET ne se montre que si
+    // le calque qu'elle nomme montre ses atomes (JP, 12/12).
+    m.o.visible = repOn && (chainEnabled[m.group] !== false) && partenaireMontre(m.partenaire);
+  }
+  // Un signe se montre avec les ATOMES de son calque : en ruban, il n'aurait rien à désigner.
+  for (const g of Object.keys(charges))
+    for (const s of charges[g]) s.visible = chargesOn && calqueMontreSesAtomes(g);
+}
+
+// La case « Charges formelles », cochée — posée seulement quand le modèle en porte.
+function buildCharges() {
+  if (!Object.keys(charges).length) return;
+  document.getElementById('chargesSec').hidden = false;
+  const row = document.createElement('label'); row.className = 'chain';
+  const cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'charges'; cb.checked = true;
+  cb.addEventListener('change', () => { chargesOn = cb.checked; applyVisibility(); });
+  row.appendChild(cb);
+  row.appendChild(document.createTextNode(' Charges formelles'));
+  document.getElementById('chargesIci').appendChild(row);
+}
+
+function buildInteractions() {
+  const style = SPEC.interaction_style || {};
+  const counts = SPEC.interaction_counts || {};
+  const inter = SPEC.interactions || [];
+  // Les types RÉELLEMENT présents dans le modèle, dans l'ordre du style quand il les
+  // connaît, puis les inconnus — pour que l'ordre des cases soit stable d'un modèle à
+  // l'autre et n'épouse pas l'ordre des nœuds du GLB.
+  const presents = [];
+  for (const g of Object.keys(byGroup)) {
+    const t = interTypeOf(g);
+    if (t && presents.indexOf(t) < 0) presents.push(t);
+  }
+  if (!presents.length) return;
+  const connus = Object.keys(style).filter(t => presents.indexOf(t) >= 0);
+  const ordre = connus.concat(presents.filter(t => connus.indexOf(t) < 0).sort());
+
+  document.getElementById('interSec').hidden = false;
+  const box = document.getElementById('interactions');
+  // La condition, écrite une fois sous le titre plutôt que devinée case par case. *Sans
+  // elle, l'élève en ruban coche et ne voit rien apparaître : l'interface lui enseignerait
+  // que la case est cassée, là où c'est le ruban qui ne montre pas d'atomes.*
+  const note = document.createElement('div');
+  note.className = 'interhint';
+  note.textContent = 'Visibles en ball-and-stick : une liaison relie deux atomes, '
+    + 'et le ruban ne montre aucun atome.';
+  box.appendChild(note);
+  ordre.forEach(type => {
+    const st = style[type] || {};
+    // Le compte : celui du sidecar s'il l'a écrit, sinon recompté sur la liste, sinon
+    // AUCUN. *Écrire « (0) » quand personne n'a compté ferait lire un zéro à l'élève là
+    // où la vérité est « on ne l'a pas mesuré » — le défaut que
+    // `test_la_page_web_ne_confond_pas_zero_et_absence` garde sur la page du site actif.*
+    let n = Number.isFinite(counts[type]) ? counts[type]
+      : (inter.length ? inter.reduce((a, it) => a + (it.type === type ? 1 : 0), 0) : null);
+    interOn[type] = true;
+    const row = document.createElement('label'); row.className = 'chain';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+    cb.addEventListener('change', () => { interOn[type] = cb.checked; applyVisibility(); });
+    // `backgroundColor`, pas `background` : une couleur venue du sidecar reste une couleur —
+    // le raccourci `background` accepterait `url(…)`, et la page irait la chercher.
+    const sw = document.createElement('span'); sw.className = 'swatch';
+    sw.style.backgroundColor = st.color || '#cfc7bb';
+    row.appendChild(cb); row.appendChild(sw);
+    row.appendChild(document.createTextNode(
+      ' ' + (st.label || type) + (n === null ? '' : ' (' + n + ')')));
+    box.appendChild(row);
+  });
+}
+
+function setOpacity(v) {
+  // depthWrite TOUJOURS actif, même en translucide : chaque pixel ne garde QUE la
+  // nappe la plus proche à l'opacité voulue → opacité UNIFORME, indépendante de
+  // l'angle de vue et du nombre de chaînes recouvertes. Sans ça (depthWrite off),
+  // le blending accumule toutes les nappes traversées : la face regardée de front
+  // paraît quasi transparente, les bords/recouvrements paraissent denses, et « le
+  // voile revient » quand on tourne (effet bulle de savon, non naturel).
+  // Le ball-and-stick reste visible AU TRAVERS : il est opaque, donc dessiné à la
+  // passe opaque AVANT la surface, qui se blende par-dessus.
+  // DoubleSide : évite qu'un enroulement inversé rende une chaîne invisible.
+  surfaceMaterials.forEach(mat => {
+    mat.transparent = v < 0.999;
+    mat.opacity = v;
+    mat.depthWrite = true;
+    mat.side = THREE.DoubleSide;
+    mat.needsUpdate = true;
+  });
+}
+
+loader.load(DONNEES.modele, (gltf) => {
+  const root = gltf.scene;
+  scene.add(root);
+  lisserCeQuiNAPasDeNormales(root);
+  poserLesImposteurs(root, gltf);
+  orienterSelonSesAxes(root);
+  root.traverse(o => { if (o.isMesh) ranger(o, nomBrut(o, gltf)); });
+  fit(root);
+  charges = poserLesCharges(root, SPEC.charges);          // après le cadrage, qui est celui des atomes
+  buildReps();
+  buildCharges();
+  buildInteractions();
+  buildChains();
+  setOpacity(document.getElementById('opacity').value / 100);
+  applyVisibility();
+  document.getElementById('loading').remove();
+}, (xhr) => {
+  if (xhr && xhr.lengthComputable) {
+    const mb = (xhr.loaded / 1048576).toFixed(0), tot = (xhr.total / 1048576).toFixed(0);
+    document.getElementById('loading').textContent = `Chargement… ${mb}/${tot} Mo`;
+  }
+}, (err) => {
+  const el = document.getElementById('loading');
+  let d = err && (err.message || (err.target && ('HTTP ' + err.target.status)) || err.type);
+  el.textContent = 'Erreur de chargement : ' + (d || String(err));   // du texte, jamais du HTML
+});
+
+const STRUCT_REPS = new Set(['cartoon', 'bs']);   // STRUCTURE : une seule à la fois
+function buildReps() {
+  const present = new Set(SPEC.reps || []);
+  // ne montrer que les représentations réellement présentes ; ordre : ruban, ball-and-stick,
+  // puis les surfaces (à part).
+  const order = ['cartoon', 'bs', 'surf', 'esp'].filter(r => present.has(r));
+  const box = document.getElementById('reps');
+  if (!present.has('surf') && surfaceMode === 'surf') surfaceMode = present.has('esp') ? 'esp' : 'none';
+  // défaut de STRUCTURE : ruban si présent, sinon ball-and-stick, sinon rien. Si une structure
+  // existe, on n'allume PAS la surface d'emblée (sinon elle cache la structure — le piège connu).
+  if (present.has('cartoon')) structMode = 'cartoon';
+  else if (present.has('bs')) structMode = 'bs';
+  if (STRUCT_REPS.has(structMode) && surfaceMode === 'surf') surfaceMode = 'none';
+
+  const btns = {};
+  order.forEach(rep => {
+    const b = document.createElement('button');
+    b.className = 'repbtn';
+    b.textContent = REP_FR[rep] || rep;
+    b.addEventListener('click', () => {
+      if (STRUCT_REPS.has(rep)) structMode = (structMode === rep) ? 'none' : rep;   // ruban XOR bs
+      else surfaceMode = (surfaceMode === rep) ? 'none' : rep;                       // surf XOR esp
+      refreshRepBtns();
+      applyVisibility();
+    });
+    box.appendChild(b);
+    btns[rep] = b;
+  });
+  function refreshRepBtns() {
+    order.forEach(rep => {
+      const on = STRUCT_REPS.has(rep) ? (structMode === rep) : (surfaceMode === rep);
+      btns[rep].classList.toggle('on', on);
+    });
+  }
+  window.__refreshRepBtns = refreshRepBtns;
+  refreshRepBtns();
+}
+
+function buildChains() {
+  const wrap = document.getElementById('chainsWrap');
+  const chains = (SPEC.chains || []).filter(c => byGroup[c.key]);
+  const fams = Object.create(null);
+  chains.forEach(c => (fams[c.family] = fams[c.family] || []).push(c));
+  const boxes = Object.create(null);                      // group -> checkbox
+  Object.keys(fams).sort().forEach(fam => {
+    const famDiv = document.createElement('div'); famDiv.className = 'fam';
+    const head = document.createElement('div'); head.className = 'famhead';
+    const hc = document.createElement('input'); hc.type = 'checkbox'; hc.checked = true;
+    const title = document.createElement('span');
+    title.textContent = (FAM_FR[fam] || fam);
+    const cnt = document.createElement('span'); cnt.className = 'cnt';
+    cnt.textContent = ' (' + fams[fam].length + ')';
+    head.appendChild(hc); head.appendChild(title); head.appendChild(cnt);
+    hc.addEventListener('change', () => {
+      fams[fam].forEach(c => { chainEnabled[c.key] = hc.checked;
+        if (boxes[c.key]) boxes[c.key].checked = hc.checked; });
+      applyVisibility();
+    });
+    famDiv.appendChild(head);
+    fams[fam].sort((a, b) => String(a.chain).localeCompare(String(b.chain))).forEach(c => {
+      const row = document.createElement('label'); row.className = 'chain';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+      cb.addEventListener('change', () => { chainEnabled[c.key] = cb.checked; applyVisibility(); });
+      boxes[c.key] = cb;
+      row.appendChild(cb);
+      row.appendChild(document.createTextNode(' ' + (c.label || c.chain)));
+      famDiv.appendChild(row);
+    });
+    wrap.appendChild(famDiv);
+  });
+  window.__setAllChains = (on) => {
+    (SPEC.chains || []).forEach(c => { chainEnabled[c.key] = on;
+      if (boxes[c.key]) boxes[c.key].checked = on; });
+    document.querySelectorAll('.famhead input').forEach(x => x.checked = on);
+    applyVisibility();
+  };
+}
+
+document.getElementById('showAll').addEventListener('click', () => window.__setAllChains && window.__setAllChains(true));
+document.getElementById('hideAll').addEventListener('click', () => window.__setAllChains && window.__setAllChains(false));
+document.getElementById('rot').addEventListener('change', e => controls.autoRotate = e.target.checked);
+document.getElementById('speed').addEventListener('input', e => controls.autoRotateSpeed = e.target.value / 10);
+document.getElementById('opacity').addEventListener('input', e => setOpacity(e.target.value / 100));
+document.getElementById('reset').addEventListener('click', () => {
+  if (fitState) { controls.target.copy(fitState.center);
+    camera.position.set(fitState.center.x, fitState.center.y, fitState.center.z + fitState.dist);
+    controls.update(); }
+});
+addEventListener('resize', () => {
+  camera.aspect = stage.clientWidth / stage.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(stage.clientWidth, stage.clientHeight);
+});
+(function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); })();
+</script>
+</body>
+</html>
